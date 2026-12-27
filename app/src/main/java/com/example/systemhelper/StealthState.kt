@@ -19,7 +19,7 @@ object StealthState {
     }
 
     fun savePins(context: Context, realPin: String, decoyPin: String) {
-        require(realPin.isValidPin() && decoyPin.isValidPin() && realPin != decoyPin) {
+        require(isValidPin(realPin) && isValidPin(decoyPin) && realPin != decoyPin) {
             "PINs must be distinct four-digit numbers"
         }
         preferences(context).edit()
