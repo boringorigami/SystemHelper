@@ -15,7 +15,7 @@ object StealthState {
         val preferences = preferences(context)
         val realPin = preferences.getString(KEY_REAL_PIN, null)
         val decoyPin = preferences.getString(KEY_DECOY_PIN, null)
-        return realPin.isValidPin() && decoyPin.isValidPin() && realPin != decoyPin
+        return realPin.isValidStoredPin() && decoyPin.isValidStoredPin() && realPin != decoyPin
     }
 
     fun savePins(context: Context, realPin: String, decoyPin: String) {
@@ -37,7 +37,7 @@ object StealthState {
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    private fun String?.isValidPin(): Boolean =
+    private fun String?.isValidStoredPin(): Boolean =
         this != null && isValidPin(this)
 
     private const val PREFERENCES_NAME = "decoy_pin_preferences"
