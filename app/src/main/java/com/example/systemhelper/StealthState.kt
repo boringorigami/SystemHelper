@@ -35,6 +35,17 @@ object StealthState {
     fun isDecoyPin(context: Context, pin: String): Boolean =
         pin == preferences(context).getString(KEY_DECOY_PIN, null)
 
+    fun getSilencedPackages(context: Context): Set<String> =
+        preferences(context).getStringSet(KEY_SILENCED_PACKAGES, DEFAULT_SILENCED_PACKAGES)
+            ?.toSet()
+            ?: DEFAULT_SILENCED_PACKAGES
+
+    fun setSilencedPackages(context: Context, packages: Set<String>) {
+        preferences(context).edit()
+            .putStringSet(KEY_SILENCED_PACKAGES, packages.toSet())
+            .apply()
+    }
+
     private fun preferences(context: Context) =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
@@ -44,5 +55,7 @@ object StealthState {
     private const val PREFERENCES_NAME = "decoy_pin_preferences"
     private const val KEY_REAL_PIN = "real_unlock_pin"
     private const val KEY_DECOY_PIN = "stealth_decoy_pin"
+    private const val KEY_SILENCED_PACKAGES = "silenced_packages"
+    private val DEFAULT_SILENCED_PACKAGES = setOf("com.instagram.android")
     private val PIN_PATTERN = Regex("[0-9]{4}")
 }
