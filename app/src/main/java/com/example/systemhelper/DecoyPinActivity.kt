@@ -6,10 +6,24 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
 class DecoyPinActivity : AppCompatActivity() {
+    private lateinit var setupContainer: LinearLayout
+    private lateinit var loginContainer: LinearLayout
+    private lateinit var realPinInput: EditText
+    private lateinit var decoyPinInput: EditText
+    private lateinit var pinInput: EditText
+    private lateinit var pinPrompt: TextView
+    private lateinit var unlockBtn: Button
+
+    private val setupBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = Unit
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,23 +35,69 @@ class DecoyPinActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_decoy_pin)
 
-        val pinInput = findViewById<EditText>(R.id.pinInput)
-        val unlockBtn = findViewById<Button>(R.id.unlockBtn)
+        setupContainer = findViewById(R.id.setupContainer)
+        loginContainer = findViewById(R.id.loginContainer)
+        realPinInput = findViewById(R.id.realPinInput)
+        decoyPinInput = findViewById(R.id.decoyPinInput)
+        pinInput = findViewById(R.id.pinInput)
+        pinPrompt = findViewById(R.id.pinPrompt)
+        unlockBtn = findViewById(R.id.unlockBtn)
+        onBackPressedDispatcher.addCallback(this, setupBackCallback)
+
+        showSetup = !StealthState.arePinsConfigured(this)
+        updateScreen()
 
         unlockBtn.setOnClickListener {
-            when (pinInput.text.toString().trim()) {
-                "0000" -> {
-                    StealthState.isDecoyActive = true
-                    finish()
-                }
-                "1111", "2222" -> {
-                    StealthState.isDecoyActive = false
-                    dismissSystemKeyguard()
-                }
-                else -> {
-                    pinInput.text.clear()
-                    Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show()
-                }
+            if (showSetup) savePins()
+            else unlockWithPin()
+        }
+    }
+
+    private var showSetup = false
+
+    private fun updateScreen() {
+        setupContainer.visibility = if (showSetup) LinearLayout.VISIBLE else LinearLayout.GONE
+        loginContainer.visibility = if (showSetup) LinearLayout.GONE else LinearLayout.VISIBLE
+        setupBackCallback.isEnabled = showSetup
+        pinPrompt.text = if (showSetup) {
+            "Set a real unlock PIN and a distinct stealth PIN"
+        } else {
+            "Enter PIN"
+        }
+        unlockBtn.text = if (showSetup) "Save PINs" else "Unlock"
+    }
+
+    private fun savePins() {
+        val realPin = realPinInput.text.toString()
+        val decoyPin = decoyPinInput.text.toString()
+        if (!StealthState.isValidPin(realPin) || !StealthState.isValidPin(decoyPin)) {
+            Toast.makeText(this, "Both PINs must be four digits", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (realPin == decoyPin) {
+            Toast.makeText(this, "PINs must be different", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        StealthState.savePins(this, realPin, decoyPin)
+        showSetup = false
+        updateScreen()
+    }
+
+    private fun unlockWithPin() {
+        val enteredPin = pinInput.text.toString()
+        when {
+            StealthState.isDecoyPin(this, enteredPin) -> {
+                StealthState.isDecoyActive = true
+                finish()
+            }
+            StealthState.isRealPin(this, enteredPin) -> {
+                StealthState.isDecoyActive = false
+                dismissSystemKeyguard()
+            }
+            else -> {
+                pinInput.text.clear()
+                Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show()
             }
         }
     }
