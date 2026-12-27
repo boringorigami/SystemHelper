@@ -15,7 +15,7 @@ class StealthNotifService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!StealthState.isDecoyActive) return
-        if (sbn.packageName != "com.instagram.android") return
+        if (sbn.packageName !in StealthState.getSilencedPackages(this)) return
         if (sbn.id == 999 && sbn.packageName == packageName) return
 
         cancelNotification(sbn.key)

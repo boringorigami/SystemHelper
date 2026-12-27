@@ -2,6 +2,7 @@ package com.example.systemhelper
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
@@ -10,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class DecoyPinActivity : AppCompatActivity() {
@@ -20,6 +22,7 @@ class DecoyPinActivity : AppCompatActivity() {
     private lateinit var pinInput: EditText
     private lateinit var pinPrompt: TextView
     private lateinit var unlockBtn: Button
+    private lateinit var silencedAppsBtn: Button
 
     private val setupBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = Unit
@@ -42,6 +45,7 @@ class DecoyPinActivity : AppCompatActivity() {
         pinInput = findViewById(R.id.pinInput)
         pinPrompt = findViewById(R.id.pinPrompt)
         unlockBtn = findViewById(R.id.unlockBtn)
+        silencedAppsBtn = findViewById(R.id.silencedAppsBtn)
         onBackPressedDispatcher.addCallback(this, setupBackCallback)
 
         showSetup = !StealthState.arePinsConfigured(this)
@@ -51,6 +55,7 @@ class DecoyPinActivity : AppCompatActivity() {
             if (showSetup) savePins()
             else unlockWithPin()
         }
+        silencedAppsBtn.setOnClickListener { showSilencedAppsDialog() }
     }
 
     private var showSetup = false
@@ -82,6 +87,38 @@ class DecoyPinActivity : AppCompatActivity() {
         StealthState.savePins(this, realPin, decoyPin)
         showSetup = false
         updateScreen()
+    }
+
+    private fun showSilencedAppsDialog() {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+            .asSequence()
+            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
+            .filter { (packageName, _) -> packageName != this.packageName }
+            .distinctBy { (packageName, _) -> packageName }
+            .sortedBy { (_, label) -> label.lowercase() }
+            .toList()
+
+        val selectedPackages = StealthState.getSilencedPackages(this).toMutableSet()
+        val checkedItems = BooleanArray(apps.size) { index ->
+            apps[index].first in selectedPackages
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose apps to silence")
+            .setMultiChoiceItems(
+                apps.map { it.second }.toTypedArray(),
+                checkedItems
+            ) { _, which, isChecked ->
+                val packageName = apps[which].first
+                if (isChecked) selectedPackages.add(packageName)
+                else selectedPackages.remove(packageName)
+            }
+            .setPositiveButton("Done") { _, _ ->
+                StealthState.setSilencedPackages(this, selectedPackages)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun unlockWithPin() {
