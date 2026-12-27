@@ -7,15 +7,60 @@
     android:orientation="vertical"
     android:padding="24dp">
 
-    <EditText
-        android:id="@+id/pinInput"
+    <TextView
+        android:id="@+id/pinPrompt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Enter PIN"
-        android:inputType="numberPassword"
-        android:maxLength="4"
         android:textColor="#FFFFFF"
-        android:textColorHint="#8892A0" />
+        android:textSize="18sp"
+        android:layout_marginBottom="16dp" />
+
+    <LinearLayout
+        android:id="@+id/setupContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <EditText
+            android:id="@+id/realPinInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="0123456789"
+            android:hint="Real unlock PIN"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#8892A0" />
+
+        <EditText
+            android:id="@+id/decoyPinInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="0123456789"
+            android:hint="Stealth/decoy PIN"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#8892A0" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/loginContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <EditText
+            android:id="@+id/pinInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="0123456789"
+            android:hint="Enter PIN"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#8892A0" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/unlockBtn"
